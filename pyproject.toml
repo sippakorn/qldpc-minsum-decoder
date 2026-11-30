@@ -3,7 +3,7 @@ name = "msd"
 version = "0.1.0"
 description = "Decoding radius of min-sum with decimation on quantum LDPC codes (Plan A, 4b)"
 requires-python = ">=3.11"
-dependencies = ["numpy", "matplotlib"]
+dependencies = ["numpy", "matplotlib", "numba"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

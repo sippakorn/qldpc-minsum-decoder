@@ -34,12 +34,17 @@ results/             CSV tables from the sprints
 - A correction succeeds iff e + e_hat is in the row space of H_X.
 - Min-sum: integer messages, flooding, value-based hard decision (LLR exactly 0 means "no error").
   Symmetry is broken only on purpose (clamps, splitter rows).
+- Min-sum details (fixed in Lesson 2): LLR = log P(e_v = 0)/P(e_v = 1); uniform prior lambda = 1 (scale
+  invariance); check rule (-1)^{s_c} * prod sgn * min |.|; decide e_hat_v = 1 iff Lambda_v < 0; stop at the
+  first iteration with H e_hat = s, else return None after max_iter (100 by default).
+- Debugging numba kernels: `MSD_NO_JIT=1 pytest ...` runs them as plain Python.
 
 ## Status
 
 | Lesson | Module | State |
 |---|---|---|
 | L1 | `msd/toric.py`, `tests/test_toric.py`, `notebooks/NB1_toric.ipynb` | scaffold: 5 TODO functions |
+| L2 | `msd/ms.py`, `tests/test_ms.py`, `notebooks/NB2_ms.ipynb` | scaffold: 4 TODO functions + 1 optional |
 
 ## Authorship (IEEE AI policy)
 
