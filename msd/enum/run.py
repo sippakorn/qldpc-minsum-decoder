@@ -23,8 +23,12 @@ reference rows (SB's lexicographic greedy scan, the adjacent-row splitters),
 which are not equivariant, at 8 d^2 times the cost; use it at small weight.
 
 Results are written as CSV rows (``summary_rows``) and a JSON-lines failure
-log with every failing representative (canonical support, description,
-syndrome, degenerate flag, outcome, decoder status, clamp/tie trace).
+log with failing representatives (canonical support, description,
+syndrome, degenerate flag, outcome, decoder status, clamp/tie trace): every
+non-degenerate failure, and the first ``keep_deg`` degenerate failing
+representatives of every chunk of ``chunk`` representatives (the counts in
+the summary are always complete; the records are examples). Use
+``keep_deg=chunk`` to keep everything (fine up to weight 4 on T_9).
 """
 
 from __future__ import annotations
@@ -55,7 +59,9 @@ def columns_for(decoders: Sequence[str], kmax: int = 3) -> List[str]:
     return cols
 
 
-def _init_worker(d: int, max_iter: int, decoders: Sequence[str], seed: int, full_orbit: bool, kmax: int):
+def _init_worker(d: int, max_iter: int, decoders: Sequence[str], seed: int, full_orbit: bool, kmax: int,
+                 keep_deg: int = 50):
+    _G["keep_deg"] = keep_deg
     code = ToricCode(d)
     _G["code"] = code
     _G["engine"] = MSEngine(code, max_iter)
@@ -112,7 +118,7 @@ def _work(args):
     In representative mode the counts are orbit_size * (cls != SUCCESS); in
     full-orbit mode they are exact counts over the orbit.
     """
-    idx, reps, sizes = args
+    idx, reps, sizes, deg = args
     code: ToricCode = _G["code"]
     engine: MSEngine = _G["engine"]
     names: List[str] = _G["names"]
@@ -139,6 +145,11 @@ def _work(args):
                 if cls == LOGICAL:
                     logical_counts[r, j] += weight
         classes, outs = rep_outs
+        # failure records: every non-degenerate failure, and the first
+        # keep_deg degenerate failing representatives of the chunk (the
+        # counts are complete in the summary; the records are examples)
+        if deg[r] and r >= _G["keep_deg"]:
+            continue
         for name in names:
             out, cl, s = outs[name]
             dcols = decoder_columns(name, _G["kmax"])
@@ -161,7 +172,8 @@ def _work(args):
 
 def evaluate(d: int, w: int, decoders: Sequence[str], max_iter: int = 100, workers: Optional[int] = None,
              seed: int = 0, reps: Optional[np.ndarray] = None, sizes: Optional[np.ndarray] = None,
-             chunk: int = 2000, full_orbit: bool = False, nondeg_only: bool = False, kmax: int = 3, log=print):
+             chunk: int = 2000, full_orbit: bool = False, nondeg_only: bool = False, kmax: int = 3,
+             keep_deg: int = 50, log=print):
     """Run every decoder on every weight-w orbit representative of T_d.
 
     Returns dict with reps, sizes, degenerate (uint8[N]), fail_counts and
@@ -184,10 +196,10 @@ def evaluate(d: int, w: int, decoders: Sequence[str], max_iter: int = 100, worke
     failures: List[Tuple[int, str, dict]] = []
     if full_orbit:
         chunk = max(1, chunk // (8 * d * d))
-    chunks = [(np.arange(a, min(a + chunk, N)), reps[a:min(a + chunk, N)], sizes[a:min(a + chunk, N)])
-              for a in range(0, N, chunk)]
+    chunks = [(np.arange(a, min(a + chunk, N)), reps[a:min(a + chunk, N)], sizes[a:min(a + chunk, N)],
+               deg[a:min(a + chunk, N)]) for a in range(0, N, chunk)]
     if workers == 1 or len(chunks) < 2:
-        _init_worker(d, max_iter, names, seed, full_orbit, kmax)
+        _init_worker(d, max_iter, names, seed, full_orbit, kmax, keep_deg)
         results = map(_work, chunks)
         for idx, fc, lc, fails in results:
             fail_counts[idx] = fc
@@ -195,7 +207,7 @@ def evaluate(d: int, w: int, decoders: Sequence[str], max_iter: int = 100, worke
             failures.extend(fails)
     else:
         ctx = mp.get_context("fork")
-        with ctx.Pool(workers, initializer=_init_worker, initargs=(d, max_iter, names, seed, full_orbit, kmax)) as pool:
+        with ctx.Pool(workers, initializer=_init_worker, initargs=(d, max_iter, names, seed, full_orbit, kmax, keep_deg)) as pool:
             done = 0
             next_log = 50000
             for idx, fc, lc, fails in pool.imap_unordered(_work, chunks):

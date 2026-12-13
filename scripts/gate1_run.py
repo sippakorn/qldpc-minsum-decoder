@@ -70,6 +70,9 @@ def main():
     ap.add_argument("--out", default="results/gate1")
     ap.add_argument("--orbits", default="results/orbits")
     ap.add_argument("--fail-limit", type=int, default=None, help="max failure records per decoder and weight")
+    ap.add_argument("--keep-deg", type=int, default=None,
+                    help="degenerate failing representatives recorded per chunk of 2000 (default: all up to "
+                         "weight 4, 50 above; non-degenerate failures are always recorded)")
     ap.add_argument("--tag", default="", help="suffix for the output file names")
     ap.add_argument("--kmax", type=int, default=3, help="largest k for the MSD specs")
     ap.add_argument("--nondeg-only", action="store_true",
@@ -89,9 +92,10 @@ def main():
             reps, sizes = cached_orbits(d, w, args.orbits)
             print(f"T{d} w{w}: {len(reps)} orbits ({int(sizes.sum())} patterns), decoders {args.decoders}"
                   + (" [non-degenerate only]" if args.nondeg_only else "") + (" [full orbits]" if args.full_orbit else ""), flush=True)
+            keep_deg = args.keep_deg if args.keep_deg is not None else (2000 if w <= 4 else 50)
             res = evaluate(d, w, args.decoders, max_iter=args.max_iter, workers=args.workers,
                            seed=args.seed, reps=reps, sizes=sizes, full_orbit=args.full_orbit,
-                           nondeg_only=args.nondeg_only, kmax=args.kmax)
+                           nondeg_only=args.nondeg_only, kmax=args.kmax, keep_deg=keep_deg)
             rows = summary_rows(res)
             write_rows(summary, rows)
             write_failures(os.path.join(args.out, f"failures_T{d}{args.tag}.jsonl"), res, limit=args.fail_limit)
