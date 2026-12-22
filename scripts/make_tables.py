@@ -164,7 +164,13 @@ def main():
             rho, _, wmax, _ = radius_from_rows(rows, d, dec)
             if rho is not None:
                 best.append((dec, rho, wmax))
-        if best:
+        wtop = max((int(r["w"]) for r in rows if int(r["d"]) == d), default=0)
+        if best and wtop <= 3:
+            L.append(f"- K1 on T{d}: not decided here (weights ≤ 3 enumerated; every clamp rule reaches ρ ≥ 3 except R_loc in the worst case).")
+        elif best and 2 * 4 >= d:
+            L.append(f"- K1 on T{d}: not decidable on T{d}: weight 4 ≥ d/2, so no decoder can exceed ρ = 3 "
+                     f"(4 edges of a length-{d} loop have a lighter twin in the wrong coset).")
+        elif best:
             lifted = [b for b in best if b[1] > 3]
             loc_lift = [b for b in lifted if "loc" in b[0]]
             if lifted:
@@ -180,12 +186,17 @@ def main():
         for dec in ("MSD1loc", "MSD2loc", "MSD3loc", "MSD1loc1", "MSD2loc1", "MSD3loc1", "MSD1guess"):
             for r in recs.get((d, dec, 4), []):
                 if r["desc"] == "h(0,0)+h(1,0)+h(2,0)+h(3,0)":
-                    root = r["info"].get("root") or {}
-                    pcs = root.get("per_check", [])
-                    L.append(f"- ε⁴ on T{d} under {LABEL[dec]}: worst {r['outcome']}, best tie-break {r['best_outcome']}; "
-                             f"MS {root.get('ms_status')} (period {root.get('period')}); stuck checks {root.get('unsat')}; "
-                             + "; ".join(f"check {t['check']}: Λ = {t['lam']} on {t['candidates']}" + (f", tied {t['tied']}" if 'tied' in t else "") for t in pcs[:2])
-                             + f"; reachable results (weight, success) = {r.get('results_k')}.")
+                    root = r["info"].get("root")
+                    if not root:
+                        L.append(f"- ε⁴ on T{d} under {LABEL[dec]}: MS itself {r['info'].get('ms_status')} after "
+                                 f"{r['info'].get('iterations')} iterations with outcome {r['outcome']} (no clamp was made).")
+                    else:
+                        pcs = root.get("per_check", [])
+                        L.append(f"- ε⁴ on T{d} under {LABEL[dec]}: worst {r['outcome']}, best tie-break {r['best_outcome']}; "
+                                 f"MS {root.get('ms_status')} (period {root.get('period')}); stuck checks {root.get('unsat')}; "
+                                 f"candidates {root.get('candidates')}, tied at min |Λ|: {root.get('tied')}; "
+                                 + "; ".join(f"check {t['check']}: Λ = {t['lam']} on {t['candidates']}" + (f", tied {t['tied']}" if 'tied' in t else "") for t in pcs[:2])
+                                 + f"; reachable results (weight, success) = {r.get('results_k')}.")
                     break
     L.append("")
     # ---- failure classes
