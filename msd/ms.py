@@ -142,7 +142,21 @@ def check_node(v2c, a, b, s, c2v):
     Integers in, integers out (int64). One pass for the two smallest
     magnitudes and the sign parity is enough; a double loop is also fine.
     """
-    raise NotImplementedError("TODO 1 (NB2): the min-sum check rule for one check")
+    for k in range(a,b):
+        prod = 1
+        y = np.zeros(b-a-1, dtype=np.int64)
+        for j in range(a,b):
+            if k != j:
+                x = np.delete(v2c[a:b],k-a)
+                y = np.abs(x)
+                prod = prod * np.sign(v2c[j]) 
+
+        #print("prod")
+        #print(prod)
+        if s == 0:
+            c2v[k] = prod * y.min()
+        else:
+            c2v[k] = -1 * prod * y.min()
 
 
 @jit

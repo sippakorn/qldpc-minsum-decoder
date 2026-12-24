@@ -171,6 +171,12 @@ def test_check_node_flipping_s_flips_every_output():
         check_node(v, 0, deg, 1, b)
         assert (a == -b).all()
 
+def test_check_node_ignores_other_checks():
+    v = np.array([1, 1, 2, 0, 1, 1], dtype=np.int64)   # c0: edges 0-2, c1: edges 3-5
+    out = np.zeros(6, dtype=np.int64)
+    check_node(v, 0, 3, 1, out)
+    check_node(v, 3, 6, 0, out)
+    assert out.tolist() == [-1, -1, -1, 1, 0, 0]
 
 # ---------------------------------------------------------------------------
 # TODO 2: variable_update
