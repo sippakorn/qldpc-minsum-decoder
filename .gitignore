@@ -9,3 +9,8 @@ results/old/
 results/gate1/run*.log
 results/gate1/failures_T9.jsonl
 results/gate1/failures_T7.jsonl
+results/long/journal/
+results/long/run.log
+results/long/pid
+results/long/.lock
+results/long/failures_T*.jsonl

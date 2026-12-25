@@ -24,13 +24,16 @@ repository root.
 | `degeneracy.py` | du Crest Def. 2 (degenerate error), exact for w ≤ (d+1)/2 via small cycles |
 | `decoders.py` | MS, MS-D_k (R_loc, R_loc clamp-to-1, R_guess), unit-splitter ensemble, all-single-clamps ensemble; `make_decoder(name)` |
 | `sb.py` | stabiliser-blowup pre-processing + MS (du Crest Sec. IV-B), reference row |
-| `run.py` | parallel driver: decoders × orbit representatives → outcome arrays, CSV rows, JSON-lines failure log |
+| `run.py` | parallel driver: decoders × orbit representatives → outcome arrays, run counts, CSV rows, JSON-lines failure log |
+| `longrun.py` | the same counts for the long runs (T₁₁ and T₁₃ at weight 5): little memory, every finished slice on disk, can be stopped and resumed |
 
 Scripts: `scripts/validate_ducrest.py` (E1, must pass first),
 `scripts/gate1_run.py` (E2–E6 runs), `scripts/make_tables.py`
 (renders `results/gate1/radius_table.md`), `scripts/crosscheck_nb2.py`
-(agreement with NB2 on T₅ and T₇). Tests: `pytest tests/test_enum.py -q`
-(16 tests, about a second; `MSD_NO_JIT=1` runs the kernels as plain Python).
+(agreement with NB2 on T₅ and T₇), `scripts/long_runs.py` and
+`scripts/r3_r6.sh` (runs R3 and R6, below). Tests:
+`pytest tests/test_enum.py -q` (27 tests, a few seconds; `MSD_NO_JIT=1` runs
+the kernels as plain Python, about a minute).
 
 ## Conventions (identical to NB1/NB2)
 
@@ -197,6 +200,69 @@ k ≤ 2 about 40 min, R_guess k = 3 on all errors about 8 h (run it
 generation: T₉ w = 5 in 80 s, T₁₁ w = 5 (6,863,512 orbits) a few minutes.
 Per plain-MS decode 15 µs on T₅, 40 µs on T₉. A laptop with 8 cores divides
 all of this by about 4.
+
+## Min-sum runs per decode (stretch S6)
+
+What does branching cost? For R_guess the enumerator counts the min-sum runs
+of one decode: the plain run, plus one run for every distinct set of clamps
+tried. The rule tries every branch before it picks the lightest output, so the
+count is fixed by the error. Details that matter when quoting it:
+
+* Clamping q₁ then q₂ or q₂ then q₁ gives the same graph and counts once. A
+  decoder that does not remember what it tried would need more.
+* A branch that converges is not refined further; every other branch is, even
+  if a sibling has already converged.
+* The count for k clamps does not depend on `--kmax`, and it is the same on a
+  whole Aut(T_d)-orbit, so worst case and mean over all errors of a weight are
+  exact.
+* The second run that `_final_state` makes to align the phase of a periodic
+  state belongs to the periodicity detector and is not counted.
+* R_loc needs at most k + 1 runs. The `runs` field in its failure records
+  counts all tie-break paths together and is not the price of one decode.
+
+`runs.csv` has one row per (d, w, k): `runs_max`; `runs_mean` over all errors
+of the weight; `runs_mean_branched` over those on which plain min-sum does not
+converge (`branched_patterns` of them); and the exact totals behind the means.
+
+## The long runs R3 and R6
+
+```
+sh scripts/r3_r6.sh              # start, or resume; optional argument: number of workers
+tail -f results/long/run.log     # watch
+sh scripts/r3_r6.sh stop         # stop
+```
+
+The script runs the tests and the validation, then starts
+`scripts/long_runs.py R3 R6` in the background. R3 is T₁₁ and R6 is T₁₃, both
+from weight 1 to 5, with MS, R_loc and R_loc clamp-to-1 (k ≤ 3) and R_guess
+(k ≤ 2). Before T₁₃ it decodes one weight-6 error made of three separated
+L-shapes. If R3 took more than 48 hours of running time, R6 stops at weight 4
+(`--r6-wmax` overrides this).
+
+Each weight is cut into slices of at most 500 representatives, and each
+finished slice is appended to `results/long/journal/T{d}_w{w}.jsonl`. After a
+stop, a crash or a reboot the same command goes on from there; what is lost is
+the slice each worker was on. A weight is reported only when every slice is
+there and the orbit sizes sum to C(n, w). A journal started with other
+settings, or before a change in `msd/enum`, is refused rather than mixed
+(`--accept-new-code` of `long_runs.py` overrides the second).
+
+Outputs in `results/long/`, rewritten after every finished weight:
+`summary.csv` (same columns as Gate 1), `runs.csv`, `radius_table.md`,
+`three_L_T13.json`, and `failures_T{d}.jsonl` (not committed). The counts are
+complete; the failure log is not. It has every failure up to weight 3, every
+non-degenerate failure, every failure of R_guess at weight 4 and of R_guess
+with k = 2 at weight 5, and a fixed sample of the rest (1 in 20 at weight 4,
+1 in 2,000 at weight 5).
+
+`python scripts/long_runs.py T9:4` runs the same rows on any T_d up to any
+weight. On T₇ (w ≤ 4), T₉ (w ≤ 4) and T₁₁ (w ≤ 3) all 187 rows equal the Gate 1
+summary.
+
+Cost, measured on random weight-5 errors (Dec 25, one core of the sprint
+machine): 10 ms per orbit on T₁₁ and 8 ms on T₁₃, so about 20 core-hours for
+R3 and 60 for R6. The time left in the log is rough until a few percent are
+done.
 
 ## SB reconstruction (please check against the paper's Fig. 9)
 

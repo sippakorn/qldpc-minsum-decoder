@@ -168,11 +168,20 @@ def decode_msd(engine: MSEngine, code: ToricCode, s: np.ndarray, e: np.ndarray, 
     valid output). Returns an Outcome whose info carries 'cols' =
     {MSD{k}{rule}: worst-case class, MSD{k}{rule}+: best-case class},
     'results' (the reachable (weight, ok) results per k), 'runs' and the
-    root trace."""
+    root trace.
+
+    Run counter. info['runs_by_k'][k] is the number of min-sum runs made with
+    at most k clamps: the plain run plus one run per distinct clamp set. For
+    'guess' this is the price of decoding this syndrome once with MS-D_k: the
+    rule tries every branch before it picks the lightest output, so the count
+    does not depend on luck, and it does not depend on kmax. Two clamps chosen
+    in either order give the same reduced graph and count once. For 'loc' and
+    'loc1' the walk follows every tie-break path, so the count is NOT the
+    price of one decode (that is at most k + 1 runs)."""
     if rule not in ("loc", "loc1", "guess"):
         raise ValueError("rule must be 'loc', 'loc1' or 'guess'")
     memo: Dict = {}
-    stats = {"runs": 0, "budget": run_budget, "trace": None}
+    stats = {"runs": 0, "budget": run_budget, "trace": None, "by_size": [0] * (kmax + 1)}
     S = _msd_rec(engine, code, s, e, kmax, rule, frozenset(), memo, stats)
     cols = {}
     results = {}
@@ -182,7 +191,9 @@ def decode_msd(engine: MSEngine, code: ToricCode, s: np.ndarray, e: np.ndarray, 
         results[k] = sorted((r if r is not None else (-1, False)) for r in S[k])
     cls = cols[f"MSD{kmax}{rule}"]
     best = cols[f"MSD{kmax}{rule}+"]
+    runs_by_k = {k: sum(stats["by_size"][:k + 1]) for k in range(1, kmax + 1)}
     info = {"cols": cols, "cls": cls, "best_cls": best, "results": results, "runs": stats["runs"],
+            "runs_by_k": runs_by_k,
             "root": stats["trace"], "budget_exceeded": stats["runs"] >= run_budget}
     status = "converged" if cls == SUCCESS else ("ambiguous" if best == SUCCESS else "no_valid" if cls == INVALID else "logical")
     return Outcome(None, status, info)
@@ -197,8 +208,9 @@ def _msd_rec(engine, code, s, e, kmax, rule, clamps: frozenset, memo, stats):
     cl = sorted(clamps)
     cq = [q for q, _ in cl]
     cv = [v for _, v in cl]
-    r = _final_state(engine, s, cq, cv)
+    r = _final_state(engine, s, cq, cv)   # one run (the phase re-run is the periodicity detector's, not the decoder's)
     stats["runs"] += 1
+    stats["by_size"][len(clamps)] += 1
     if r.converged:
         ok = code.classify(e, r.e_hat) == SUCCESS
         S = [{(int(r.e_hat.sum()), ok)} for _ in range(budget + 1)]
@@ -353,10 +365,18 @@ def decode_single_clamps(engine: MSEngine, code: ToricCode, s: np.ndarray, e: np
 # ---------------------------------------------------------------------------
 
 
+def split_spec(name: str, kmax: int = 3) -> Tuple[str, int]:
+    """'MSDguess@2' -> ('MSDguess', 2): a decoder spec may carry its own kmax,
+    so that one run can use k <= 3 for R_loc and k <= 2 for R_guess."""
+    base, _, k = name.partition("@")
+    return base, (int(k) if k else kmax)
+
+
 def decoder_columns(name: str, kmax: int = 3) -> List[str]:
     """Table columns produced by decoder spec ``name``: 'MS' and 'SB' one
     column; 'MSDloc', 'MSDloc1', 'MSDguess' the columns MSD{k}{rule} and
     MSD{k}{rule}+ for k = 1..kmax; SPL/SC the column and its '+' twin."""
+    name, kmax = split_spec(name, kmax)
     if name in ("MS", "SB"):
         return [name]
     if name.startswith("MSD"):
@@ -378,6 +398,7 @@ def make_decoder(name: str, kmax: int = 3, **kw) -> Callable[[MSEngine, ToricCod
     called as decoder(engine, code, s, e); e is used only to classify the
     outputs of the tie-break paths (worst / best case). The Outcome's
     info['cols'] maps every column of decoder_columns(name) to its class."""
+    name, kmax = split_spec(name, kmax)
     if name == "MS":
         return decode_ms
     if name.startswith("MSD"):

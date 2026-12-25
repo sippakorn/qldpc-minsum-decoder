@@ -24,8 +24,9 @@ orbit sizes must equal C(n, w); ``orbit_representatives`` checks it.
 
 from __future__ import annotations
 
+from itertools import combinations
 from math import comb
-from typing import Sequence, Tuple
+from typing import List, Sequence, Tuple
 
 import numpy as np
 
@@ -234,6 +235,65 @@ def orbit_representatives(d: int, w: int, check: bool = True) -> Tuple[np.ndarra
     if check and int(sizes.sum()) != comb(n, w):
         raise AssertionError(f"orbit sizes sum to {int(sizes.sum())}, expected C({n},{w}) = {comb(n, w)}")
     return reps, sizes
+
+
+@jit
+def _enumerate_canonical_prefix(n, w, d, ops, prefix, p, out, out_stab):
+    """Canonical w-subsets whose first p elements are prefix[:p] (prefix[0] = 0),
+    in the same lexicographic order as ``_enumerate_canonical``. ``out`` must
+    have room for C(n - 1 - prefix[p-1], w - p) rows. Returns the count."""
+    sup = np.zeros(w, dtype=np.int64)
+    best = np.zeros(w, dtype=np.int64)
+    img = np.zeros(w, dtype=np.int64)
+    stab = np.zeros(1, dtype=np.int64)
+    for i in range(p):
+        sup[i] = prefix[i]
+    for i in range(p, w):
+        sup[i] = sup[i - 1] + 1
+    if sup[w - 1] > n - 1:
+        return 0
+    count = 0
+    while True:
+        if canonical_form_jit(sup, w, d, ops, best, img, stab):
+            for j in range(w):
+                out[count, j] = sup[j]
+            out_stab[count] = stab[0]
+            count += 1
+        i = w - 1
+        while i >= p and sup[i] == n - w + i:
+            i -= 1
+        if i < p:
+            break
+        sup[i] += 1
+        for j in range(i + 1, w):
+            sup[j] = sup[j - 1] + 1
+    return count
+
+
+def orbit_prefixes(d: int, w: int) -> List[Tuple[int, ...]]:
+    """The prefixes that split the weight-w enumeration into independent units,
+    in enumeration order: all but the last two elements of the support (just
+    (0,) for w <= 3). Every representative belongs to exactly one unit, and
+    joining the units in this order gives ``orbit_representatives(d, w)``."""
+    n = 2 * d * d
+    p = max(1, w - 2)
+    return [(0,) + rest for rest in combinations(range(1, n), p - 1)
+            if (rest[-1] if rest else 0) + (w - p) <= n - 1]
+
+
+def representatives_with_prefix(d: int, w: int, prefix: Sequence[int]) -> Tuple[np.ndarray, np.ndarray]:
+    """(reps int64[N, w], orbit_sizes int64[N]) of one unit of ``orbit_prefixes``."""
+    n = 2 * d * d
+    G = group_order(d)
+    p = len(prefix)
+    cap = comb(n - 1 - int(prefix[-1]), w - p)
+    out = np.zeros((cap, w), dtype=np.int64)
+    out_stab = np.zeros(cap, dtype=np.int64)
+    count = _enumerate_canonical_prefix(n, w, d, _OPS, np.asarray(prefix, dtype=np.int64), p, out, out_stab)
+    stab = out_stab[:count]
+    if np.any(G % stab):
+        raise AssertionError("stabiliser order does not divide the group order")
+    return out[:count].copy(), (G // stab).astype(np.int64)
 
 
 def apply_group_element(support: Sequence[int], d: int, op: int, tx: int, ty: int) -> Tuple[int, ...]:
