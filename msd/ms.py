@@ -179,8 +179,15 @@ def variable_update(g, llr, c2v, v2c, lam):
     (the second line is lambda_v plus the messages from all OTHER checks).
     Use g.var_ptr and g.var_edges to find the edges of v.
     """
-    raise NotImplementedError("TODO 2 (NB2): the variable rule")
+    for v in range(g.n):
+        sum_c2v_k = 0
+        for i in g.var_edges[g.var_ptr[v]:g.var_ptr[v+1]]:
+            sum_c2v_k = sum_c2v_k + c2v[i]
+        lam[v] = llr[v] + sum_c2v_k
 
+        for k in g.var_edges[g.var_ptr[v]:g.var_ptr[v+1]]:
+            v2c[k] = lam[v] - c2v[k]
+            
 
 # ---------------------------------------------------------------------------
 # TODO 3: the value-based hard decision
