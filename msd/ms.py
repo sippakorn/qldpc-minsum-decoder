@@ -227,7 +227,32 @@ def flooding_decode(g, syn, llr, max_iter, stop, lam_log, c2v_log):
     3. Otherwise return (e_hat, max_iter, syndrome_matches(...)): with stop
        = True that is False, the last decision, not converged.
     """
-    raise NotImplementedError("TODO 4 (NB2): the flooding decoder")
+    t = 0
+    e_hat = np.zeros(g.n , dtype=np.uint8)
+    lam = np.copy(llr)
+    v2c = [llr[g.edge_var[k]] for k in range(g.E)]
+    c2v = np.zeros(g.E, dtype=np.int64)
+    if lam_log.shape[0] > 0:
+        lam_log[0] = lam
+    if c2v_log.shape[0] > 0:
+        c2v_log[0] = c2v
+
+    if stop and syndrome_matches(g,e_hat,syn):     # new
+        return e_hat, t, True                      # new
+
+    while t < max_iter:
+        check_update(g,syn,v2c,c2v)
+        variable_update(g,llr,c2v,v2c,lam)
+        hard_decision(lam, e_hat)
+        t = t + 1
+        if lam_log.shape[0] > 0:
+            lam_log[t] = lam
+        if c2v_log.shape[0] > 0:
+            c2v_log[t] = c2v
+        if stop and syndrome_matches(g,e_hat,syn): 
+            return e_hat, t, True
+
+    return e_hat, t, syndrome_matches(g,e_hat,syn)
 
 
 # ---------------------------------------------------------------------------

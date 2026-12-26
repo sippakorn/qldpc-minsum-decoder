@@ -310,6 +310,17 @@ def test_flooding_decoder_wrapper():
     assert support(dec(np.array([1, 0, 0], dtype=np.uint8))) == (0,)
     assert make_ms_decoder(bowtie5(), max_iter=10)(np.array([1, 0], dtype=np.uint8)) is None
 
+def test_flooding_logs_the_iteration_it_stops_on():
+    r = min_sum(bowtie5(), (1, 1), log=True)
+    assert r.iterations == 1
+    assert r.lam_log.tolist() == [[1, 1, 1, 1, 1], [0, 0, -1, 0, 0]]
+    assert r.c2v_log.tolist() == [[0] * 6, [-1] * 6]
+
+
+def test_flooding_never_runs_more_than_max_iter():
+    H = hamming74()
+    r = min_sum(H, syn(H, (0,)), max_iter=1)    # this flip needs 2 iterations
+    assert not r.converged and r.iterations == 1
 
 # ---------------------------------------------------------------------------
 # TODO 4 on the toric code (needs NB1 TODO 1, toric_checks)
