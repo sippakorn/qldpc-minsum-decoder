@@ -197,7 +197,7 @@ def variable_update(g, llr, c2v, v2c, lam):
 @jit
 def hard_decision(lam, e_hat):
     """e_hat[v] = 1 if lam[v] < 0 else 0 (uint8). An LLR of exactly 0 is "no error"."""
-    raise NotImplementedError("TODO 3 (NB2): the value-based hard decision")
+    e_hat[:] = [1 if l < 0 else 0 for l in lam]
 
 
 # ---------------------------------------------------------------------------
