@@ -15,8 +15,34 @@
 \begin{algorithm}[t]
   \caption{Flooding syndrome-based min-sum}
   \label{alg:ms}
+  \renewcommand{\algorithmicrequire}{\textbf{Input:}}
+  \renewcommand{\algorithmicensure}{\textbf{Output:}}
+  \algnotext{EndFor}\algnotext{EndIf}% no "end for" / "end if" lines
   \begin{algorithmic}[1]
-    \State \todo{Dec 26. Both update rules, the decision rule with its tie rule, the stopping rule.}
+    \Require Tanner graph $G = (Q, C, E)$ of $H$
+    \Statex \hspace{1.45em} syndrome $s = (s_c)_{c \in C}$
+    \Statex \hspace{1.45em} maximum number of iterations $T$
+    \Ensure estimated error pattern $\hat{e}$, or non-convergence
+    \State $\mu^{(0)}_{q \to c} \gets 1$ for all $q \in Q$, $c \in N(q)$ \label{line:init}
+    \For{$t = 1, \dots, T$}
+      \ForAll{$c \in C$, $q \in N(c)$}
+        \State \label{line:check}%
+          $\begin{aligned}[t]
+            \mu^{(t)}_{c \to q} \gets{}
+              & \textstyle (-1)^{s_c} \prod_{q' \in N(c) \setminus \{q\}} \operatorname{sgn}\bigl(\mu^{(t-1)}_{q' \to c}\bigr) \\
+              & \textstyle {}\cdot \min_{q' \in N(c) \setminus \{q\}} \bigl\lvert \mu^{(t-1)}_{q' \to c} \bigr\rvert
+          \end{aligned}$
+      \EndFor
+      \ForAll{$q \in Q$}
+        \State $\Lambda^{(t)}_q \gets 1 + \sum_{c \in N(q)} \mu^{(t)}_{c \to q}$ \label{line:belief}
+        \State $\mu^{(t)}_{q \to c} \gets \Lambda^{(t)}_q - \mu^{(t)}_{c \to q}$ for all $c \in N(q)$ \label{line:qubit}
+        \State $\hat{e}^{(t)}_q \gets 1$ if $\Lambda^{(t)}_q < 0$, and $\hat{e}^{(t)}_q \gets 0$ if $\Lambda^{(t)}_q \ge 0$ \label{line:decision}
+      \EndFor
+      \If{$H \hat{e}^{(t)} = s \pmod 2$} \label{line:stop}
+        \State \Return $\hat{e}^{(t)}$
+      \EndIf
+    \EndFor
+    \State \Return non-convergence
   \end{algorithmic}
 \end{algorithm}
 
