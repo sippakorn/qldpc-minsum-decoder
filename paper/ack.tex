@@ -5,13 +5,34 @@
 % Drafted by Claude on 2026-12-22 from the authors' instruction: declare every use of AI, and state
 % that the authors reviewed all of it and are responsible for it. Worded with the advisor; final Jan 5.
 %
-% Black text is true on Dec 22, except the last sentence: that one is the condition for submitting.
+% Updated by Claude on 2026-12-28 at Sippakorn's request, from the study log (entries of Dec 24-28):
+%   Algorithm 1 (new item). The record behind its sentences, all of Dec 27:
+%     - Sippakorn wrote five drafts, the first two by hand, the others as his own edits in LaTeX.
+%     - Claude typeset the second draft without correcting it, with the three renamings he allowed
+%       (v to q, m to mu, iter_max to T), compared every draft with msd/ms.py and listed the errors.
+%       He corrected them himself.
+%     - At his request Claude then revised draft 5 into the box of commit 9d0fe45. In that revision
+%       Claude chose: the loop over t with the two inner loops; the index (t) on every quantity and
+%       (t-1) on the right of the check rule; the decision on one line with the tie written out; the
+%       prior fixed at 1, with the input lambda removed; s for s_x; no subscripts i and j; the
+%       wording of the Input and Output lines. The update rules are those of his drafts.
+%     - Claude ran the box as printed, in code that does not use msd/ms.py, against flooding_decode:
+%       the same output on all 2,469 cases tried.
+%   Code: one sentence on his own min-sum decoder (Dec 23-26) and what Claude supplied around it.
+%   Section III: the study notes also worked the L-shaped error as an example; now said.
+%   The script for run R4 (scripts/r4_symmetry.py) exists since Dec 28. Its sentence keeps its
+%   bracket until Section III uses a result of that run.
+% To do when Sippakorn has read the box against his notes: say what he changed, and remove the
+% bracket in the Algorithm 1 item.
+%
+% Black text is true on Dec 28, except the last sentence: that one is the condition for submitting.
 % A red [bracket] has not happened yet: remove its brackets once it has, and delete it if it never does.
 \section*{Acknowledgment}
 
 The authors used the AI system Claude (Anthropic) in this work, as follows.
-\emph{Code:} Claude wrote the enumeration software, its validation against published results, and the scripts that produce the results of Section~\ref{sec:radii}. \todo{Claude also wrote the script that classifies decoding failures by symmetry for Section~\ref{sec:symmetry}.} \todo{The first author re-ran all results on his own computer and checked plain min-sum against his own implementation.}
-\emph{Section~\ref{sec:symmetry}:} Study notes written by Claude contained informal statements of Lemma~\ref{lem:equivariance} and Corollary~\ref{cor:obstruction} and the idea of the lemma's proof. \todo{The first author wrote the proofs given here.}
+\emph{Code:} Claude wrote the enumeration software, its validation against published results, and the scripts that produce the results of Section~\ref{sec:radii}. \todo{Claude also wrote the script that classifies decoding failures by symmetry for Section~\ref{sec:symmetry}.} The first author wrote the four functions of his own min-sum decoder; Claude wrote the code around them and their tests, and gave hints while he wrote and debugged them. \todo{The first author re-ran all results on his own computer and checked plain min-sum against his own implementation.}
+\emph{Algorithm~\ref{alg:ms}:} The first author drafted the algorithm by hand and wrote its update rules. Claude typeset the draft, compared each version with the first author's decoder and listed the errors, which he corrected. At his request, Claude then revised the structure and layout into the present form: the loops, the iteration index, the decision with the tie written out, the prior fixed at~1, and the wording of the input and output lines. \todo{The first author then checked the algorithm line by line and changed what he did not agree with.}
+\emph{Section~\ref{sec:symmetry}:} Study notes written by Claude contained informal statements of Lemma~\ref{lem:equivariance} and Corollary~\ref{cor:obstruction}, the idea of the lemma's proof, and a worked example: the L-shaped error on the toric code and the reason why no solution with its syndrome is invariant. \todo{The first author wrote the proofs given here.}
 \emph{Figure and table:} \todo{Claude typeset Fig.~\ref{fig:symmetry} from the first author's sketch and generated Table~\ref{tab:radii} from the computed results.}
 \emph{Text:} \todo{The authors wrote the text.} \todo{Claude corrected its grammar.} \todo{Only if the advisor agrees: Claude drafted Section~\ref{sec:method}.}
 \emph{Preparation:} Claude was used to plan the study, to write study notes, to search the literature and to set up the \LaTeX{} files\todo{, and to check drafts and references}.
