@@ -1,0 +1,50 @@
+{
+ "d": 13,
+ "w": 6,
+ "support": [
+  0,
+  56,
+  126,
+  169,
+  225,
+  295
+ ],
+ "desc": "h(0,0)+h(4,4)+h(9,9)+v(0,0)+v(4,4)+v(9,9)",
+ "max_iter": 100,
+ "MS": "invalid",
+ "ms_status": "periodic",
+ "outcome": {
+  "MSD1guess": "invalid",
+  "MSD1guess+": "invalid",
+  "MSD2guess": "invalid",
+  "MSD2guess+": "invalid",
+  "MSD3guess": "success",
+  "MSD3guess+": "success"
+ },
+ "results": {
+  "1": [
+   [
+    -1,
+    false
+   ]
+  ],
+  "2": [
+   [
+    -1,
+    false
+   ]
+  ],
+  "3": [
+   [
+    6,
+    true
+   ]
+  ]
+ },
+ "runs_by_k": {
+  "1": 49,
+  "2": 967,
+  "3": 10055
+ },
+ "budget_exceeded": false
+}
